@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0072C6">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>口字法 v2.1 量價版</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg0: #F4F6FA;
+  --bg1: #FFFFFF;
+  --bg2: #F0F3F8;
+  --bg3: #E2E8F0;
+  --c-buy: #0A8C4B;
+  --c-sell: #D93025;
+  --c-breakout: #0072C6;
+  --c-warn: #B86E00;
+  --c-neutral: #5A6A7A;
+  --c-score-hi: #0A8C4B;
+  --c-score-mid: #B86E00;
+  --c-score-lo: #D93025;
+  --border: rgba(0,114,198,0.15);
+  --border2: rgba(0,114,198,0.3);
+  --glow-blue: rgba(0,114,198,0.15);
+  --glow-green: rgba(10,140,75,0.15);
+  --glow-red: rgba(217,48,37,0.15);
+  --font: 'Noto Sans TC', sans-serif;
+  --mono: 'Share Tech Mono', monospace;
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg0);
+  color: #1A2535;
+  min-height: 100vh;
+  overflow-x: hidden;
+  padding-bottom: 72px;
+}
+
+/* scanline removed for light mode */
+
+/* ── HEADER ── */
+.hdr {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F4F6FA 100%);
+  border-bottom: 1px solid var(--border2);
+  padding: 16px 16px 12px;
+  position: sticky; top: 0; z-index: 200;
+  backdrop-filter: blur(24px);
+}
+.hdr-inner { display: flex; align-items: center; gap: 10px; }
+.hdr-logo {
+  width: 40px; height: 40px;
+  background: linear-gradient(135deg, #40C4FF 0%, #0080AA 100%);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  box-shadow: 0 2px 10px rgba(0,114,198,0.2);
+  flex-shrink: 0;
+}
+.hdr-titles { flex: 1; }
+.hdr-titles h1 { font-size: 19px; font-weight: 900; letter-spacing: 1.5px; color: #0D1B2A; }
+.hdr-titles p { font-size: 12px; color: var(--c-neutral); letter-spacing: 1px; margin-top: 2px; }
+.hdr-ver {
+  font-family: var(--mono); font-size: 11px;
+  color: var(--c-breakout);
+  background: rgba(64,196,255,0.08);
+  border: 1px solid var(--border2);
+  border-radius: 20px; padding: 3px 10px;
+}
+
+/* ── VIEWS ── */
+.view { display: none; }
+.view.active { display: block; animation: fadeIn 0.25s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ── SECTION LABEL ── */
+.sec-label {
+  font-size: 12px; font-weight: 700; letter-spacing: 2px;
+  color: var(--c-breakout); text-transform: uppercase;
+  margin: 18px 16px 10px;
+  display: flex; align-items: center; gap: 8px;
+}
+.sec-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* ── CARDS ── */
+.card {
+  background: var(--bg1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin: 0 16px 10px;
+  overflow: hidden;
+}
+.card-pad { padding: 14px 16px; }
+
+/* ── INPUT GRID ── */
+.inp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.inp-group { display: flex; flex-direction: column; gap: 5px; }
+.inp-group label {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.5px;
+  color: var(--c-neutral); text-transform: uppercase;
+}
+.inp-group label .emoji { font-size: 13px; margin-right: 3px; }
+.inp-wrap { position: relative; }
+.inp-wrap input {
+  width: 100%;
+  background: var(--bg2);
+  border: 1.5px solid var(--border);
+  border-radius: 9px;
+  padding: 11px 34px 11px 12px;
+  font-size: 20px; font-weight: 700;
+  font-family: var(--mono);
+  color: #1A2535;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  -webkit-appearance: none;
+}
+.inp-wrap input:focus {
+  border-color: var(--c-breakout);
+  box-shadow: 0 0 0 3px var(--glow-blue);
+}
+.inp-wrap input.green:focus { border-color: var(--c-buy); box-shadow: 0 0 0 3px var(--glow-green); }
+.inp-wrap input.red:focus   { border-color: var(--c-sell); box-shadow: 0 0 0 3px var(--glow-red); }
+.inp-unit {
+  position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+  font-size: 11px; color: var(--c-neutral); font-weight: 600;
+}
+.inp-hint { font-size: 11px; color: rgba(90,106,122,0.7); margin-top: 3px; }
+
+/* ── SEPARATOR ── */
+.inp-sep { grid-column: 1/-1; height: 1px; background: var(--border); margin: 2px 0; }
+
+/* ── SCORE RING ── */
+.score-block {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 18px 16px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.score-title { font-size: 13px; font-weight: 700; letter-spacing: 1.5px; color: #5A6A7A; margin-bottom: 14px; text-transform: uppercase; }
+.ring-wrap { position: relative; width: 120px; height: 120px; }
+.ring-wrap svg { width: 120px; height: 120px; transform: rotate(-90deg); }
+.ring-bg { fill: none; stroke: #CBD5E1; stroke-width: 10; }
+.ring-fill { fill: none; stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 0.8s cubic-bezier(.4,0,.2,1), stroke 0.4s; }
+.ring-center {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.ring-num { font-family: var(--mono); font-size: 34px; font-weight: 700; line-height: 1; }
+.ring-max { font-size: 12px; color: var(--c-neutral); margin-top: 3px; }
+.score-grade {
+  margin-top: 10px; font-size: 15px; font-weight: 800;
+  letter-spacing: 1px; padding: 4px 18px;
+  border-radius: 20px;
+}
+
+/* ── CONDITION ROWS ── */
+.cond-list { padding: 0 16px 12px; display: flex; flex-direction: column; gap: 7px; }
+.cond-row {
+  display: flex; align-items: center; gap: 10px;
+  background: #F8FAFC; border-radius: 10px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  transition: border-color 0.3s;
+}
+.cond-row.pass { border-color: rgba(0,230,118,0.25); }
+.cond-row.fail { border-color: rgba(255,82,82,0.15); }
+.cond-row.partial { border-color: rgba(255,215,64,0.2); }
+.cond-icon { font-size: 20px; flex-shrink: 0; width: 26px; text-align: center; }
+.cond-text { flex: 1; }
+.cond-name { font-size: 13px; font-weight: 700; color: #1A2535; }
+.cond-desc { font-size: 12px; color: var(--c-neutral); margin-top: 3px; line-height: 1.5; }
+.cond-pts {
+  font-family: var(--mono); font-size: 15px; font-weight: 700;
+  flex-shrink: 0;
+}
+.cond-pts.pass { color: var(--c-buy); }
+.cond-pts.fail { color: var(--c-sell); }
+.cond-pts.partial { color: var(--c-warn); }
+
+/* ── PRICE LEVELS ── */
+.lvl-list { display: flex; flex-direction: column; gap: 8px; padding: 0 16px 12px; }
+.lvl-row {
+  display: flex; align-items: center; gap: 10px;
+  border-radius: 11px; padding: 11px 14px;
+  border-left: 3px solid transparent;
+  background: var(--bg2);
+}
+.lvl-row.buy   { border-color: var(--c-buy);     background: rgba(10,140,75,0.06); }
+.lvl-row.sell  { border-color: var(--c-sell);    background: rgba(217,48,37,0.06); }
+.lvl-row.brk   { border-color: var(--c-breakout);background: rgba(0,114,198,0.07); }
+.lvl-row.stop  { border-color: var(--c-sell);    background: rgba(217,48,37,0.08); }
+.lvl-ico { font-size: 20px; flex-shrink: 0; }
+.lvl-info { flex: 1; }
+.lvl-name { font-size: 13px; font-weight: 700; color: #1A2535; }
+.lvl-logic { font-size: 12px; color: var(--c-neutral); margin-top: 3px; }
+.lvl-price { font-family: var(--mono); font-size: 22px; font-weight: 700; text-align: right; flex-shrink: 0; }
+.lvl-row.buy  .lvl-price { color: var(--c-buy); }
+.lvl-row.sell .lvl-price { color: var(--c-sell); }
+.lvl-row.brk  .lvl-price { color: var(--c-breakout); }
+.lvl-row.stop .lvl-price { color: var(--c-sell); }
+.lvl-sub { font-size: 11px; color: var(--c-neutral); text-align: right; }
+
+/* ── SIGNAL PANEL ── */
+.sig-panel {
+  margin: 0 16px 10px;
+  border-radius: var(--radius);
+  padding: 16px;
+  border: 1px solid rgba(0,114,198,0.2);
+  background: var(--bg1);
+}
+.sig-input-row { display: flex; gap: 8px; margin-bottom: 12px; }
+.sig-input-row .inp-wrap { flex: 1; }
+.sig-output {
+  border-radius: 11px; padding: 14px;
+  display: flex; gap: 12px; align-items: center;
+  min-height: 72px; transition: all 0.3s;
+}
+.sig-output.idle     { background: rgba(0,0,0,0.03); border: 1px dashed rgba(0,0,0,0.12); }
+.sig-output.buy-sig  { background: rgba(10,140,75,0.08);  border: 1px solid rgba(10,140,75,0.35); }
+.sig-output.sell-sig { background: rgba(217,48,37,0.07);  border: 1px solid rgba(217,48,37,0.35); }
+.sig-output.brk-sig  { background: rgba(0,114,198,0.07); border: 1px solid rgba(0,114,198,0.35); }
+.sig-output.stop-sig { background: rgba(217,48,37,0.08);   border: 1px solid rgba(217,48,37,0.45); animation: pulse-red 1.4s ease-in-out infinite; }
+.sig-output.hold-sig { background: rgba(184,110,0,0.06); border: 1px solid rgba(184,110,0,0.25); }
+@keyframes pulse-red { 0%,100%{box-shadow:0 0 0 0 rgba(217,48,37,0.3)} 50%{box-shadow:0 0 0 8px rgba(217,48,37,0)} }
+.sig-ico { font-size: 34px; flex-shrink: 0; }
+.sig-text .sig-title { font-size: 16px; font-weight: 800; margin-bottom: 5px; }
+.sig-text .sig-sub   { font-size: 13px; color: var(--c-neutral); line-height: 1.6; }
+.buy-sig .sig-title  { color: var(--c-buy); }
+.sell-sig .sig-title { color: var(--c-sell); }
+.brk-sig .sig-title  { color: var(--c-breakout); }
+.stop-sig .sig-title { color: var(--c-sell); }
+.hold-sig .sig-title { color: var(--c-warn); }
+.idle .sig-title     { color: var(--c-neutral); }
+
+/* ── VOL BAR VISUAL ── */
+.vol-visual {
+  margin: 10px 16px 0;
+  background: var(--bg2); border-radius: 11px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+}
+.vol-item { display: flex; flex-direction: column; gap: 5px; }
+.vol-label { font-size: 12px; color: var(--c-neutral); font-weight: 600; letter-spacing: 0.5px; }
+.vol-bar-wrap { height: 6px; background: #CBD5E1; border-radius: 3px; overflow: hidden; }
+.vol-bar { height: 100%; border-radius: 3px; transition: width 0.6s cubic-bezier(.4,0,.2,1); }
+.vol-val { font-family: var(--mono); font-size: 14px; font-weight: 700; }
+
+/* ── TABBAR ── */
+.tabbar {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 480px;
+  background: rgba(255,255,255,0.97);
+  border-top: 1px solid rgba(0,114,198,0.2);
+  backdrop-filter: blur(24px);
+  display: flex; z-index: 300;
+}
+.tab-btn {
+  flex: 1; padding: 9px 0 13px;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  background: none; border: none;
+  color: var(--c-neutral); font-size: 12px; font-weight: 700;
+  letter-spacing: 0.5px; cursor: pointer; transition: color 0.2s;
+  font-family: var(--font);
+}
+.tab-btn.active { color: var(--c-breakout); }
+.tab-btn .t-ico { font-size: 24px; }
+
+/* ── INFO VIEW ── */
+.info-card { background: var(--bg1); border: 1px solid var(--border); border-radius: var(--radius); margin: 0 16px 10px; padding: 14px 16px; }
+.info-head { font-size: 15px; font-weight: 800; color: var(--c-breakout); letter-spacing: 0.5px; margin-bottom: 12px; }
+.info-item { display: flex; gap: 8px; padding: 8px 0; border-bottom: 1px solid rgba(0,0,0,0.07); align-items: flex-start; }
+.info-item:last-child { border-bottom: none; }
+.info-tag { font-family: var(--mono); font-size: 12px; padding: 2px 8px; border-radius: 5px; background: rgba(0,114,198,0.08); color: var(--c-breakout); border: 1px solid rgba(0,114,198,0.2); flex-shrink: 0; margin-top: 1px; }
+.info-body { font-size: 13px; color: var(--c-neutral); line-height: 1.7; }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%) translateY(10px);
+  background: #1A2535; border: 1px solid rgba(0,114,198,0.3);
+  border-radius: 30px; padding: 9px 20px;
+  font-size: 12px; font-weight: 700; color: #FFFFFF;
+  opacity: 0; transition: all 0.25s; z-index: 400; white-space: nowrap; pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ── UTIL ── */
+.full-btn {
+  width: 100%; border: none; border-radius: 11px; padding: 13px;
+  font-size: 15px; font-weight: 800; font-family: var(--font);
+  letter-spacing: 1px; cursor: pointer; margin-top: 12px;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.full-btn:active { transform: scale(0.97); }
+.full-btn.primary {
+  background: linear-gradient(135deg, var(--c-breakout), #0088BB);
+  color: #080C14;
+  box-shadow: 0 4px 20px var(--glow-blue);
+}
+.full-btn.danger {
+  background: rgba(255,82,82,0.12);
+  color: var(--c-sell);
+  border: 1px solid rgba(255,82,82,0.3);
+}
+
+.divider { height: 1px; background: var(--border); margin: 12px 0; }
+
+/* ── HISTORY ── */
+.hist-item { background: #F8FAFC; border: 1px solid rgba(0,114,198,0.15); border-radius: 11px; padding: 12px 14px; margin: 0 16px 8px; display: flex; align-items: center; gap: 10px; }
+.hist-main { flex: 1; cursor: pointer; }
+.hist-range { font-size: 14px; font-weight: 800; color: #1A2535; }
+.hist-meta { font-size: 12px; color: var(--c-neutral); margin-top: 4px; }
+.hist-score { font-family: var(--mono); font-size: 20px; font-weight: 700; flex-shrink: 0; }
+.hist-del { background: none; border: none; color: var(--c-neutral); font-size: 18px; cursor: pointer; padding: 4px 6px; }
+.hist-empty { text-align: center; padding: 50px 20px; color: var(--c-neutral); }
+.hist-empty .e-ico { font-size: 50px; opacity: 0.4; margin-bottom: 14px; }
+
+@media (max-width: 360px) {
+  .inp-grid { gap: 8px; }
+  .inp-wrap input { font-size: 16px; padding: 10px 30px 10px 10px; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-inner">
+    <div class="hdr-logo">📦</div>
+    <div class="hdr-titles">
+      <h1>口字法 量價版</h1>
+      <p>BOX METHOD · VOLUME PRICE ANALYSIS</p>
+    </div>
+    <div class="hdr-ver">v2.1</div>
+  </div>
+</header>
+
+<!-- ══ VIEW: MAIN ══ -->
+<div class="view active" id="view-main">
+
+  <div class="sec-label">箱型區間設定</div>
+  <div class="card card-pad">
+    <div class="inp-grid">
+      <div class="inp-group">
+        <label><span class="emoji">🔺</span>箱頂（壓力）</label>
+        <div class="inp-wrap"><input type="number" id="iHigh" inputmode="decimal" placeholder="4350" step="1"><span class="inp-unit">元</span></div>
+        <div class="inp-hint">多次遇阻的密集區</div>
+      </div>
+      <div class="inp-group">
+        <label><span class="emoji">🔻</span>箱底（支撐）</label>
+        <div class="inp-wrap"><input type="number" id="iLow" inputmode="decimal" placeholder="3400" step="1"><span class="inp-unit">元</span></div>
+        <div class="inp-hint">反覆止跌的低點區</div>
+      </div>
+      <div class="inp-sep"></div>
+
+      <!-- VOLUME INPUTS -->
+      <div class="inp-group">
+        <label><span class="emoji">📊</span>當日成交量</label>
+        <div class="inp-wrap"><input type="number" id="iVolToday" inputmode="decimal" placeholder="11767" step="1" class="green"><span class="inp-unit">張</span></div>
+        <div class="inp-hint">今日或觀察日成交量</div>
+      </div>
+      <div class="inp-group">
+        <label><span class="emoji">📉</span>近期均量(5MA)</label>
+        <div class="inp-wrap"><input type="number" id="iVolAvg" inputmode="decimal" placeholder="9453" step="1"><span class="inp-unit">張</span></div>
+        <div class="inp-hint">五日平均成交量</div>
+      </div>
+      <div class="inp-sep"></div>
+
+      <!-- KD INPUTS -->
+      <div class="inp-group">
+        <label><span class="emoji">📈</span>K 值</label>
+        <div class="inp-wrap"><input type="number" id="iKval" inputmode="decimal" placeholder="83" step="0.1" min="0" max="100"><span class="inp-unit"></span></div>
+        <div class="inp-hint">RSV隨機指標 K線值</div>
+      </div>
+      <div class="inp-group">
+        <label><span class="emoji">📉</span>D 值</label>
+        <div class="inp-wrap"><input type="number" id="iDval" inputmode="decimal" placeholder="68" step="0.1" min="0" max="100"><span class="inp-unit"></span></div>
+        <div class="inp-hint">RSV隨機指標 D線值</div>
+      </div>
+      <div class="inp-sep"></div>
+
+      <!-- CANDLE TYPE -->
+      <div class="inp-group">
+        <label><span class="emoji">🕯️</span>今日K棒方向</label>
+        <div class="inp-wrap">
+          <select id="iCandle" style="width:100%;background:#F0F3F8;border:1.5px solid rgba(0,114,198,0.2);border-radius:9px;padding:11px 12px;font-size:16px;font-weight:700;color:#1A2535;outline:none;-webkit-appearance:none;font-family:var(--mono);">
+            <option value="red">🔴 紅K（上漲）</option>
+            <option value="green" selected>🟢 綠K（下跌）</option>
+            <option value="doji">⚪ 十字線（猶豫）</option>
+          </select>
+        </div>
+        <div class="inp-hint">當日或觀察日K棒</div>
+      </div>
+      <div class="inp-group">
+        <label><span class="emoji">🔄</span>二次測底確認</label>
+        <div class="inp-wrap">
+          <select id="iDoubleBot" style="width:100%;background:#F0F3F8;border:1.5px solid rgba(0,114,198,0.2);border-radius:9px;padding:11px 12px;font-size:14px;font-weight:700;color:#E8F4FF;outline:none;-webkit-appearance:none;font-family:var(--mono);">
+            <option value="yes">✅ 是（有二次測底）</option>
+            <option value="no" selected>❌ 否（只有一次）</option>
+          </select>
+        </div>
+        <div class="inp-hint">同區域止跌兩次以上</div>
+      </div>
+    </div>
+    <button class="full-btn primary" onclick="runCalc()">⚡ 量價分析計算</button>
+  </div>
+
+  <!-- VOL VISUAL -->
+  <div class="vol-visual" id="volVisual" style="display:none">
+    <div class="vol-item">
+      <div class="vol-label">當日量 vs 均量</div>
+      <div class="vol-bar-wrap"><div class="vol-bar" id="vbarToday" style="background:var(--c-buy);width:0%"></div></div>
+      <div class="vol-val" id="vvalToday" style="color:var(--c-buy)">—</div>
+    </div>
+    <div class="vol-item">
+      <div class="vol-label">量比倍率</div>
+      <div class="vol-bar-wrap"><div class="vol-bar" id="vbarRatio" style="background:var(--c-breakout);width:0%"></div></div>
+      <div class="vol-val" id="vvalRatio" style="color:var(--c-breakout)">—</div>
+    </div>
+    <div class="vol-item">
+      <div class="vol-label">K值位置</div>
+      <div class="vol-bar-wrap"><div class="vol-bar" id="vbarK" style="background:var(--c-warn);width:0%"></div></div>
+      <div class="vol-val" id="vvalK" style="color:var(--c-warn)">—</div>
+    </div>
+    <div class="vol-item">
+      <div class="vol-label">KD 關係</div>
+      <div class="vol-bar-wrap"><div class="vol-bar" id="vbarKD" style="width:0%"></div></div>
+      <div class="vol-val" id="vvalKD">—</div>
+    </div>
+  </div>
+
+  <!-- SCORE -->
+  <div class="sec-label" id="scoreSec" style="display:none">底部可信度評分</div>
+  <div class="card" id="scoreCard" style="display:none">
+    <div class="score-block">
+      <div class="score-title">BOTTOM CONFIDENCE SCORE</div>
+      <div class="ring-wrap">
+        <svg viewBox="0 0 120 120">
+          <circle class="ring-bg" cx="60" cy="60" r="52"/>
+          <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="52"
+            stroke-dasharray="326.7" stroke-dashoffset="326.7"/>
+        </svg>
+        <div class="ring-center">
+          <span class="ring-num" id="ringNum">0</span>
+          <span class="ring-max">/100 分</span>
+        </div>
+      </div>
+      <div class="score-grade" id="scoreGrade">—</div>
+    </div>
+    <div class="cond-list" id="condList"></div>
+  </div>
+
+  <!-- PRICE LEVELS -->
+  <div class="sec-label" id="lvlSec" style="display:none">操作價位</div>
+  <div id="lvlList" style="display:none">
+    <div class="lvl-list">
+      <div class="lvl-row buy">
+        <div class="lvl-ico">✅</div>
+        <div class="lvl-info">
+          <div class="lvl-name">買進目標區間</div>
+          <div class="lvl-logic">箱底 +4% ～ +6%｜縮量下跌確認</div>
+        </div>
+        <div>
+          <div class="lvl-price"><span id="lBuyLo">—</span>～<span id="lBuyHi">—</span></div>
+          <div class="lvl-sub">元</div>
+        </div>
+      </div>
+      <div class="lvl-row sell">
+        <div class="lvl-ico">🔴</div>
+        <div class="lvl-info">
+          <div class="lvl-name">賣出目標區間</div>
+          <div class="lvl-logic">箱頂 -4% ～ -2%｜放量遇阻確認</div>
+        </div>
+        <div>
+          <div class="lvl-price"><span id="lSellLo">—</span>～<span id="lSellHi">—</span></div>
+          <div class="lvl-sub">元</div>
+        </div>
+      </div>
+      <div class="lvl-row brk">
+        <div class="lvl-ico">🚀</div>
+        <div class="lvl-info">
+          <div class="lvl-name">突破後補回</div>
+          <div class="lvl-logic">箱頂 +1%｜放量收盤確認</div>
+        </div>
+        <div>
+          <div class="lvl-price" id="lBreakout">—</div>
+          <div class="lvl-sub">元以上</div>
+        </div>
+      </div>
+      <div class="lvl-row stop">
+        <div class="lvl-ico">💥</div>
+        <div class="lvl-info">
+          <div class="lvl-name">跌破停損賣出</div>
+          <div class="lvl-logic">跌破箱底｜放量跌破更危險</div>
+        </div>
+        <div>
+          <div class="lvl-price" id="lStop">—</div>
+          <div class="lvl-sub">元以下</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIGNAL -->
+  <div class="sec-label">即時操作訊號</div>
+  <div class="sig-panel">
+    <div class="sig-input-row">
+      <div class="inp-wrap" style="flex:1">
+        <input type="number" id="iCurrent" inputmode="decimal" placeholder="輸入當前股價…" step="1" style="font-size:22px;color:var(--c-warn);">
+        <span class="inp-unit" style="color:var(--c-warn)">元</span>
+      </div>
+    </div>
+    <div class="sig-output idle" id="sigOutput">
+      <div class="sig-ico">📊</div>
+      <div class="sig-text">
+        <div class="sig-title">輸入股價 + 量價數據後計算</div>
+        <div class="sig-sub">結合量能評分提供更精準的操作訊號</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /view-main -->
+
+<!-- ══ VIEW: HISTORY ══ -->
+<div class="view" id="view-history">
+  <div class="sec-label">歷史記錄</div>
+  <div id="histContainer"></div>
+</div>
+
+<!-- ══ VIEW: INFO ══ -->
+<div class="view" id="view-info">
+  <div class="sec-label">量價判斷邏輯</div>
+
+  <div class="info-card">
+    <div class="info-head">📦 四大底部確認條件</div>
+    <div class="info-item">
+      <div class="info-tag">條件①</div>
+      <div class="info-body"><strong style="color:#C8D8E8">縮量下跌</strong>｜下跌時量能小於均量，代表無大量殺盤，賣壓輕微。量比 &lt;0.8 得滿分。</div>
+    </div>
+    <div class="info-item">
+      <div class="info-tag">條件②</div>
+      <div class="info-body"><strong style="color:#C8D8E8">放量反彈</strong>｜止跌後第一根反彈K棒成交量 &gt; 均量，代表買盤積極介入。量比 &gt;1.3 得滿分。</div>
+    </div>
+    <div class="info-item">
+      <div class="info-tag">條件③</div>
+      <div class="info-body"><strong style="color:#C8D8E8">KD低檔</strong>｜K值低於30為超賣，K值上穿D值形成黃金交叉，確認底部反轉訊號。</div>
+    </div>
+    <div class="info-item">
+      <div class="info-tag">條件④</div>
+      <div class="info-body"><strong style="color:#C8D8E8">二次測底</strong>｜同一支撐區間止跌兩次以上，箱底支撐得到市場二度驗證，可信度大幅提升。</div>
+    </div>
+  </div>
+
+  <div class="info-card">
+    <div class="info-head">🔴 高點確認邏輯</div>
+    <div class="info-item">
+      <div class="info-tag">訊號①</div>
+      <div class="info-body">放量上攻但收上影線（收盤未創新高），代表在高位遇賣壓，出貨訊號</div>
+    </div>
+    <div class="info-item">
+      <div class="info-tag">訊號②</div>
+      <div class="info-body">KD值 &gt;80 高檔鈍化，或K值下穿D值形成死亡交叉，見頂機率大增</div>
+    </div>
+    <div class="info-item">
+      <div class="info-tag">訊號③</div>
+      <div class="info-body">縮量上漲：繼續漲但成交量越來越小，多頭動能衰竭，準備賣出</div>
+    </div>
+  </div>
+
+  <div class="info-card">
+    <div class="info-head">📊 評分解讀</div>
+    <div class="info-item"><div class="info-tag" style="color:var(--c-buy);border-color:rgba(0,230,118,0.3)">80-100</div><div class="info-body">底部訊號強烈，四個條件多數成立，積極買進區間，信心高</div></div>
+    <div class="info-item"><div class="info-tag" style="color:var(--c-warn);border-color:rgba(255,215,64,0.3)">50-79</div><div class="info-body">底部訊號中等，部分條件確立，可小量試探，設好停損</div></div>
+    <div class="info-item"><div class="info-tag" style="color:var(--c-sell);border-color:rgba(255,82,82,0.3)">0-49</div><div class="info-body">底部訊號不足，條件不完整，建議觀望等待更多確認訊號</div></div>
+  </div>
+
+  <div class="info-card" style="border-color:rgba(255,215,64,0.2)">
+    <div class="info-head" style="color:var(--c-warn)">⚠️ 風險提示</div>
+    <div class="info-body" style="padding:4px 0;line-height:1.8;font-size:11px">本 App 為技術分析輔助工具，不構成任何投資建議。所有評分僅供參考，股市存在不確定性，請自行評估風險。</div>
+  </div>
+</div>
+
+<!-- TABBAR -->
+<nav class="tabbar">
+  <button class="tab-btn active" id="tab-main" onclick="switchView('main')">
+    <span class="t-ico">📦</span>計算
+  </button>
+  <button class="tab-btn" id="tab-history" onclick="switchView('history')">
+    <span class="t-ico">📋</span>記錄
+  </button>
+  <button class="tab-btn" id="tab-info" onclick="switchView('info')">
+    <span class="t-ico">📖</span>說明
+  </button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══ CORE CALC ══
+function runCalc() {
+  const high    = parseFloat(document.getElementById('iHigh').value);
+  const low     = parseFloat(document.getElementById('iLow').value);
+  const volDay  = parseFloat(document.getElementById('iVolToday').value);
+  const volAvg  = parseFloat(document.getElementById('iVolAvg').value);
+  const kVal    = parseFloat(document.getElementById('iKval').value);
+  const dVal    = parseFloat(document.getElementById('iDval').value);
+  const candle  = document.getElementById('iCandle').value;
+  const dbl     = document.getElementById('iDoubleBot').value;
+
+  if (isNaN(high) || isNaN(low) || high <= low) { showToast('❌ 請輸入有效的箱頂和箱底'); return; }
+
+  const volRatio = (!isNaN(volDay) && !isNaN(volAvg) && volAvg > 0) ? volDay / volAvg : null;
+  const hasKD    = !isNaN(kVal) && !isNaN(dVal);
+
+  // ── SCORE LOGIC ──
+  let score = 0;
+  let conditions = [];
+
+  // COND 1: Volume behaviour (25pts)
+  let c1Score = 0, c1Icon, c1Class, c1Desc;
+  if (volRatio !== null) {
+    if (candle === 'green') {
+      // down day: want shrinking vol
+      if (volRatio < 0.7)       { c1Score = 25; c1Icon = '✅'; c1Class = 'pass'; c1Desc = `量比 ${volRatio.toFixed(2)}x — 大幅縮量下跌，無殺盤壓力，強烈底部訊號`; }
+      else if (volRatio < 0.9)  { c1Score = 15; c1Icon = '🟡'; c1Class = 'partial'; c1Desc = `量比 ${volRatio.toFixed(2)}x — 輕微縮量，賣壓尚可，底部訊號中等`; }
+      else                      { c1Score = 0;  c1Icon = '❌'; c1Class = 'fail'; c1Desc = `量比 ${volRatio.toFixed(2)}x — 下跌未縮量，賣壓仍重，警示`; }
+    } else if (candle === 'red') {
+      // up day: want expanding vol
+      if (volRatio > 1.5)       { c1Score = 25; c1Icon = '✅'; c1Class = 'pass'; c1Desc = `量比 ${volRatio.toFixed(2)}x — 大幅放量反彈，買盤強力介入，強烈底部訊號`; }
+      else if (volRatio > 1.2)  { c1Score = 18; c1Icon = '🟡'; c1Class = 'partial'; c1Desc = `量比 ${volRatio.toFixed(2)}x — 溫和放量，買盤積極，訊號中等`; }
+      else                      { c1Score = 5;  c1Icon = '⚠️'; c1Class = 'fail'; c1Desc = `量比 ${volRatio.toFixed(2)}x — 反彈未放量，買盤不積極，仍需觀察`; }
+    } else {
+      c1Score = 8; c1Icon = '🟡'; c1Class = 'partial'; c1Desc = `十字線 量比 ${volRatio.toFixed(2)}x — 多空交戰，等待方向確認`;
+    }
+  } else {
+    c1Score = 0; c1Icon = '⬜'; c1Class = 'fail'; c1Desc = '未輸入量能數據，無法評分';
+  }
+  score += c1Score;
+  conditions.push({ name: '量能行為', desc: c1Desc, icon: c1Icon, cls: c1Class, pts: c1Score, max: 25 });
+
+  // COND 2: KD position (25pts)
+  let c2Score = 0, c2Icon, c2Class, c2Desc;
+  if (hasKD) {
+    const kdCross = kVal > dVal; // K > D = golden cross territory
+    if (kVal < 20) {
+      c2Score = kdCross ? 25 : 20; c2Icon = '✅'; c2Class = 'pass';
+      c2Desc = `K=${kVal} D=${dVal} — 超賣區${kdCross?' 且K>D黃金交叉':''}，底部反轉條件成立`;
+    } else if (kVal < 30) {
+      c2Score = kdCross ? 22 : 15; c2Icon = '✅'; c2Class = 'pass';
+      c2Desc = `K=${kVal} D=${dVal} — 低檔${kdCross?' K>D黃金交叉':' 尚未交叉'}，接近底部訊號`;
+    } else if (kVal < 50) {
+      c2Score = kdCross ? 12 : 6; c2Icon = '🟡'; c2Class = 'partial';
+      c2Desc = `K=${kVal} D=${dVal} — 中低檔${kdCross?' K>D':' K<D'}，底部訊號普通`;
+    } else {
+      c2Score = 0; c2Icon = '❌'; c2Class = 'fail';
+      c2Desc = `K=${kVal} D=${dVal} — KD高檔，非底部買進時機`;
+    }
+  } else {
+    c2Score = 0; c2Icon = '⬜'; c2Class = 'fail'; c2Desc = '未輸入KD值，無法評分';
+  }
+  score += c2Score;
+  conditions.push({ name: 'KD指標位置', desc: c2Desc, icon: c2Icon, cls: c2Class, pts: c2Score, max: 25 });
+
+  // COND 3: Double bottom (25pts)
+  let c3Score, c3Icon, c3Class, c3Desc;
+  if (dbl === 'yes') {
+    c3Score = 25; c3Icon = '✅'; c3Class = 'pass';
+    c3Desc = '相同支撐區間已二次確認止跌，箱底可信度高，W底型態成立';
+  } else {
+    c3Score = 0; c3Icon = '❌'; c3Class = 'fail';
+    c3Desc = '僅一次止跌，支撐未被二度驗證，建議等待第二次測底確認';
+  }
+  score += c3Score;
+  conditions.push({ name: '二次測底確認', desc: c3Desc, icon: c3Icon, cls: c3Class, pts: c3Score, max: 25 });
+
+  // COND 4: Price position in box (25pts)
+  let c4Score = 0, c4Icon, c4Class, c4Desc;
+  const cur = parseFloat(document.getElementById('iCurrent').value);
+  if (!isNaN(cur) && cur > 0) {
+    const boxH = high - low;
+    const pos = (cur - low) / boxH; // 0=bottom, 1=top
+    if (pos <= 0.15) {
+      c4Score = 25; c4Icon = '✅'; c4Class = 'pass';
+      c4Desc = `股價在箱底 ${(pos*100).toFixed(0)}% 位置，深入支撐區，價格面最有利`;
+    } else if (pos <= 0.30) {
+      c4Score = 18; c4Icon = '🟡'; c4Class = 'partial';
+      c4Desc = `股價在箱底 ${(pos*100).toFixed(0)}% 位置，靠近支撐，仍在合理買進區`;
+    } else if (pos <= 0.50) {
+      c4Score = 8; c4Icon = '⚠️'; c4Class = 'partial';
+      c4Desc = `股價在箱型中段 ${(pos*100).toFixed(0)}% 位置，非最佳買進區`;
+    } else {
+      c4Score = 0; c4Icon = '❌'; c4Class = 'fail';
+      c4Desc = `股價在箱頂 ${(pos*100).toFixed(0)}% 位置，非底部買進時機`;
+    }
+  } else {
+    c4Score = 0; c4Icon = '⬜'; c4Class = 'fail'; c4Desc = '未輸入當前股價，無法評估價格位置';
+  }
+  score += c4Score;
+  conditions.push({ name: '箱型內價格位置', desc: c4Desc, icon: c4Icon, cls: c4Class, pts: c4Score, max: 25 });
+
+  // ── RENDER SCORE ──
+  document.getElementById('scoreSec').style.display = '';
+  document.getElementById('scoreCard').style.display = '';
+
+  const pct = score / 100;
+  const circumference = 326.7;
+  const offset = circumference - (pct * circumference);
+  const fill = document.getElementById('ringFill');
+  const ringColor = score >= 80 ? 'var(--c-buy)' : score >= 50 ? 'var(--c-warn)' : 'var(--c-sell)';
+  fill.style.stroke = ringColor;
+  setTimeout(() => { fill.style.strokeDashoffset = offset; }, 50);
+  document.getElementById('ringNum').textContent = score;
+  document.getElementById('ringNum').style.color = ringColor;
+
+  let grade, gradeStyle;
+  if (score >= 80) {
+    grade = '🟢 底部訊號強烈 — 積極買進';
+    gradeStyle = `background:rgba(0,230,118,0.12);color:var(--c-buy);border:1px solid rgba(0,230,118,0.3)`;
+  } else if (score >= 60) {
+    grade = '🟡 訊號中等 — 小量試探';
+    gradeStyle = `background:rgba(255,215,64,0.1);color:var(--c-warn);border:1px solid rgba(255,215,64,0.3)`;
+  } else if (score >= 40) {
+    grade = '🟠 訊號偏弱 — 繼續觀察';
+    gradeStyle = `background:rgba(255,152,0,0.1);color:#FF9800;border:1px solid rgba(255,152,0,0.3)`;
+  } else {
+    grade = '🔴 訊號不足 — 暫緩出手';
+    gradeStyle = `background:rgba(255,82,82,0.1);color:var(--c-sell);border:1px solid rgba(255,82,82,0.3)`;
+  }
+  const gradeEl = document.getElementById('scoreGrade');
+  gradeEl.textContent = grade;
+  gradeEl.style.cssText = gradeStyle;
+
+  // RENDER CONDITIONS
+  const cl = document.getElementById('condList');
+  cl.innerHTML = conditions.map(c => `
+    <div class="cond-row ${c.cls}">
+      <div class="cond-icon">${c.icon}</div>
+      <div class="cond-text">
+        <div class="cond-name">${c.name}</div>
+        <div class="cond-desc">${c.desc}</div>
+      </div>
+      <div class="cond-pts ${c.cls}">${c.pts}<span style="font-size:9px;color:var(--c-neutral)">/${c.max}</span></div>
+    </div>
+  `).join('');
+
+  // RENDER LEVELS
+  const buyLo = (low * 1.04).toFixed(0);
+  const buyHi = (low * 1.06).toFixed(0);
+  const sellLo = (high * 0.96).toFixed(0);
+  const sellHi = (high * 0.98).toFixed(0);
+  const breakout = (high * 1.01).toFixed(0);
+  document.getElementById('lBuyLo').textContent   = buyLo;
+  document.getElementById('lBuyHi').textContent   = buyHi;
+  document.getElementById('lSellLo').textContent  = sellLo;
+  document.getElementById('lSellHi').textContent  = sellHi;
+  document.getElementById('lBreakout').textContent = breakout;
+  document.getElementById('lStop').textContent    = low.toFixed(0);
+  document.getElementById('lvlSec').style.display = '';
+  document.getElementById('lvlList').style.display = '';
+
+  // VOL VISUAL
+  if (volRatio !== null) {
+    document.getElementById('volVisual').style.display = 'grid';
+    const todayPct = Math.min(100, (volRatio * 50));
+    const ratioPct = Math.min(100, volRatio * 40);
+    document.getElementById('vbarToday').style.width = todayPct + '%';
+    document.getElementById('vbarToday').style.background = volRatio > 1 ? 'var(--c-sell)' : 'var(--c-buy)';
+    document.getElementById('vvalToday').textContent = volDay.toLocaleString() + ' 張';
+    document.getElementById('vvalToday').style.color = volRatio > 1 ? 'var(--c-sell)' : 'var(--c-buy)';
+    document.getElementById('vbarRatio').style.width = ratioPct + '%';
+    document.getElementById('vvalRatio').textContent = volRatio.toFixed(2) + 'x';
+    if (hasKD) {
+      document.getElementById('vbarK').style.width = kVal + '%';
+      document.getElementById('vvalK').textContent = 'K ' + kVal;
+      const kdColor = kVal < 30 ? 'var(--c-buy)' : kVal > 70 ? 'var(--c-sell)' : 'var(--c-warn)';
+      document.getElementById('vbarK').style.background = kdColor;
+      document.getElementById('vvalK').style.color = kdColor;
+      const kdDiff = kVal - dVal;
+      document.getElementById('vbarKD').style.width = Math.min(100, Math.abs(kdDiff) * 5 + 50) + '%';
+      document.getElementById('vbarKD').style.background = kdDiff > 0 ? 'var(--c-buy)' : 'var(--c-sell)';
+      document.getElementById('vvalKD').textContent = kdDiff > 0 ? 'K↑黃金' : 'K↓死亡';
+      document.getElementById('vvalKD').style.color = kdDiff > 0 ? 'var(--c-buy)' : 'var(--c-sell)';
+    }
+  }
+
+  // SIGNAL
+  updateSignal(high, low, parseFloat(buyHi), parseFloat(sellLo), parseFloat(breakout), score);
+
+  showToast('✅ 分析完成！底部評分 ' + score + ' 分');
+  window.lastCalc = { high, low, buyLo, buyHi, sellLo, sellHi, breakout, stop: low, score };
+}
+
+function updateSignal(high, low, buyHi, sellLo, breakout, score) {
+  const cur = parseFloat(document.getElementById('iCurrent').value);
+  const el  = document.getElementById('sigOutput');
+  if (isNaN(cur) || cur <= 0) {
+    el.className = 'sig-output idle';
+    el.innerHTML = `<div class="sig-ico">📊</div><div class="sig-text"><div class="sig-title">輸入股價後顯示訊號</div><div class="sig-sub">結合量價評分 ${score >= 0 ? '(評分 ' + score + ' 分)' : ''} 提供精準判斷</div></div>`;
+    return;
+  }
+
+  let cls, ico, title, sub;
+  const scoreNote = score >= 80 ? '，評分強烈支持' : score >= 50 ? '，評分中等，設好停損' : '，評分偏低，謹慎操作';
+
+  if (cur < low) {
+    cls = 'stop-sig'; ico = '💥';
+    title = '跌破箱底！嚴格停損';
+    sub = `股價 ${cur} 元跌破支撐 ${low} 元。若有量能放大則更危險，立即出場`;
+  } else if (cur <= buyHi) {
+    cls = 'buy-sig'; ico = '✅';
+    title = `買進區間${scoreNote}`;
+    sub = `股價 ${cur} 元在買進帶（≤${buyHi} 元）。量價評分 ${score}/100，${score>=60?'訊號可信':'建議等待更多確認'}`;
+  } else if (cur >= breakout) {
+    cls = 'brk-sig'; ico = '🚀';
+    title = '突破箱頂！確認後補回';
+    sub = `股價 ${cur} 元突破 ${breakout} 元，放量收盤更可信。追回觀察新箱型形成`;
+  } else if (cur >= sellLo) {
+    cls = 'sell-sig'; ico = '🔴';
+    title = '靠近箱頂，考慮賣出';
+    sub = `股價 ${cur} 元進入賣出區（≥${sellLo} 元）。若出現縮量或KD高檔死叉，即時賣出`;
+  } else {
+    cls = 'hold-sig'; ico = '⏳';
+    title = '箱型中段，耐心持倉';
+    sub = `股價 ${cur} 元在箱型區間內。等待靠近箱底或箱頂再行動，勿追中段`;
+  }
+
+  el.className = `sig-output ${cls}`;
+  el.innerHTML = `<div class="sig-ico">${ico}</div><div class="sig-text"><div class="sig-title">${title}</div><div class="sig-sub">${sub}</div></div>`;
+}
+
+document.getElementById('iCurrent').addEventListener('input', () => {
+  if (window.lastCalc) {
+    const d = window.lastCalc;
+    updateSignal(d.high, d.low, parseFloat(d.buyHi), parseFloat(d.sellLo), parseFloat(d.breakout), d.score);
+  }
+});
+
+// ══ VIEW SWITCH ══
+function switchView(name) {
+  ['main','history','info'].forEach(v => {
+    document.getElementById('view-' + v).classList.toggle('active', v === name);
+    document.getElementById('tab-' + v).classList.toggle('active', v === name);
+  });
+  if (name === 'history') renderHistory();
+}
+
+// ══ HISTORY ══
+let records = JSON.parse(localStorage.getItem('boxv2Records') || '[]');
+
+function saveRecord() {
+  if (!window.lastCalc) { showToast('請先完成計算'); return; }
+  const d = window.lastCalc;
+  records.unshift({ id: Date.now(), high: d.high, low: d.low, score: d.score, date: new Date().toLocaleString('zh-TW', { month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' }) });
+  if (records.length > 60) records.pop();
+  localStorage.setItem('boxv2Records', JSON.stringify(records));
+  renderHistory();
+  showToast('✅ 已儲存記錄');
+}
+
+function renderHistory() {
+  const el = document.getElementById('histContainer');
+  if (!records.length) {
+    el.innerHTML = `<div class="hist-empty"><div class="e-ico">📋</div><p>暫無記錄<br>計算完成後可儲存</p></div>`;
+    return;
+  }
+  el.innerHTML = records.map(r => {
+    const sc = r.score || 0;
+    const col = sc >= 80 ? 'var(--c-buy)' : sc >= 50 ? 'var(--c-warn)' : 'var(--c-sell)';
+    return `<div class="hist-item">
+      <div class="hist-main" onclick="loadRecord(${r.id})">
+        <div class="hist-range" style="color:#1A2535">📦 ${r.low} ～ ${r.high} 元</div>
+        <div class="hist-meta">箱高 ${(r.high-r.low)} 元｜${r.date}</div>
+      </div>
+      <div class="hist-score" style="color:${col}">${sc}分</div>
+      <button class="hist-del" onclick="delRecord(${r.id})">🗑️</button>
+    </div>`;
+  }).join('');
+}
+
+function loadRecord(id) {
+  const r = records.find(x => x.id === id);
+  if (!r) return;
+  document.getElementById('iHigh').value = r.high;
+  document.getElementById('iLow').value  = r.low;
+  switchView('main');
+  showToast('📦 已載入：' + r.low + '～' + r.high + ' 元');
+}
+
+function delRecord(id) {
+  records = records.filter(r => r.id !== id);
+  localStorage.setItem('boxv2Records', JSON.stringify(records));
+  renderHistory();
+  showToast('🗑️ 已刪除');
+}
+
+// ══ TOAST ══
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2400);
+}
+</script>
+</body>
+</html>
